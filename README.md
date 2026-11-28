@@ -64,8 +64,7 @@ lelangonline/
 
 ### 1. Unduh / Clone Repositori
 ```bash
-git clone https://github.com/USERNAME_ANDA/NAMA_REPO_ANDA.git
-cd NAMA_REPO_ANDA
+git clone https://github.com/Rams1310/lelangonline
 ```
 
 ### 2. Instal Pustaka Pendukung
