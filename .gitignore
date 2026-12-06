@@ -1,0 +1,18 @@
+# Sertifikat SSL lokal (dibuat otomatis oleh generate_cert.py)
+*.pem
+cert.pem
+key.pem
+
+# Cache & Virtual Environment Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+
+# File sistem operasi & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

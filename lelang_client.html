@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lelang Online Real-Time (WSS Secure)</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: #0f172a;
+        color: #f8fafc;
+        margin: 0;
+        padding: 20px;
+      }
+      .container {
+        max-width: 720px;
+        margin: auto;
+        background: #1e293b;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #334155;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+      }
+      .badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: bold;
+      }
+      .badge-secure {
+        background: #065f46;
+        color: #34d399;
+        border: 1px solid #10b981;
+      }
+      .badge-offline {
+        background: #7f1d1d;
+        color: #fca5a5;
+        border: 1px solid #ef4444;
+      }
+      .connect-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+        background: #0f172a;
+        padding: 12px;
+        border-radius: 8px;
+      }
+      input {
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: white;
+      }
+      button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .btn-primary {
+        background: #2563eb;
+        color: white;
+      }
+      .btn-primary:hover {
+        background: #1d4ed8;
+      }
+      .btn-bid {
+        background: #10b981;
+        color: #064e3b;
+      }
+      .btn-bid:hover {
+        background: #059669;
+        color: white;
+      }
+      .btn-quick {
+        background: #334155;
+        color: #e2e8f0;
+      }
+      .btn-quick:hover {
+        background: #475569;
+      }
+      .btn-reset {
+        background: #dc2626;
+        color: white;
+        font-size: 0.8em;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .auction-card {
+        background: linear-gradient(135deg, #1e3a8a, #1e293b);
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid #3b82f6;
+        margin-bottom: 20px;
+      }
+      .price {
+        font-size: 2.2em;
+        font-weight: bold;
+        color: #38bdf8;
+        margin: 10px 0;
+      }
+      .bid-controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .quick-bids {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      #log-box {
+        height: 200px;
+        overflow-y: auto;
+        background: #0f172a;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        font-size: 0.9em;
+      }
+      .log-item {
+        padding: 4px 0;
+        border-bottom: 1px solid #1e293b;
+      }
+      .log-sys {
+        color: #94a3b8;
+        font-style: italic;
+      }
+      .log-err {
+        color: #f87171;
+      }
+      .log-bid {
+        color: #34d399;
+      }
+      .ssl-note {
+        font-size: 0.85em;
+        color: #fbbf24;
+        margin-bottom: 15px;
+        display: none;
+      }
+      .ssl-note a {
+        color: #38bdf8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div>
+          <h2 style="margin: 0">Sistem Lelang Real-Time</h2>
+          <small style="color: #94a3b8"
+            >Peserta Online: <span id="online-count">0</span></small
+          >
+        </div>
+        <span id="conn-badge" class="badge badge-offline">TERPUTUS</span>
+      </div>
+
+      <div class="connect-bar">
+        <input
+          type="text"
+          id="server-host"
+          value="localhost"
+          placeholder="Domain Render / IP Server"
+          style="flex: 2; min-width: 180px"
+        />
+        <input
+          type="text"
+          id="username"
+          placeholder="Nama Anda"
+          style="flex: 1; min-width: 120px"
+        />
+        <button class="btn-primary" id="btn-connect" onclick="connectWSS()">
+          Hubungkan
+        </button>
+      </div>
+
+      <div id="ssl-warning" class="ssl-note">
+        ⚠️ Untuk server lokal <i>self-signed</i>, klik
+        <a id="trust-link" href="https://localhost:8765" target="_blank"
+          >di sini</a
+        >
+        lalu pilih <b>Advanced &rarr; Proceed (Unsafe)</b>, kemudian klik
+        Hubungkan lagi.
+      </div>
+
+      <div class="auction-card">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span
+            style="
+              text-transform: uppercase;
+              font-size: 0.8em;
+              letter-spacing: 1px;
+              color: #93c5fd;
+            "
+            >Objek Lelang Aktif</span
+          >
+          <button
+            class="btn-reset"
+            id="btn-reset"
+            onclick="resetAuction()"
+            disabled
+          >
+            Reset Lelang
+          </button>
+        </div>
+        <h3 id="item-name" style="margin: 8px 0">Menunggu koneksi server...</h3>
+        <div class="price" id="highest-bid">Rp 0</div>
+        <div>
+          Penawar Tertinggi:
+          <strong id="highest-bidder" style="color: #fbbf24">-</strong> | Total
+          Tawaran: <span id="total-bids">0</span>
+        </div>
+      </div>
+
+      <div class="bid-controls">
+        <input
+          type="number"
+          id="bid-input"
+          placeholder="Masukkan nominal tawaran (Rp)..."
+          style="flex: 1"
+          disabled
+        />
+        <button class="btn-bid" id="btn-bid" onclick="placeBid()" disabled>
+          Ajukan Tawaran (Bid)
+        </button>
+      </div>
+
+      <div class="quick-bids">
+        <button class="btn-quick" id="q1" onclick="quickBid(500000)" disabled>
+          + Rp 500.000
+        </button>
+        <button class="btn-quick" id="q2" onclick="quickBid(1000000)" disabled>
+          + Rp 1.000.000
+        </button>
+        <button class="btn-quick" id="q3" onclick="quickBid(2500000)" disabled>
+          + Rp 2.500.000
+        </button>
+      </div>
+
+      <h4 style="margin-bottom: 8px">Log Aktivitas Real-Time</h4>
+      <div id="log-box"></div>
+    </div>
+
+    <script>
+      let socket = null;
+      let currentHighest = 0;
+
+      function addLog(text, className = "") {
+        const box = document.getElementById("log-box");
+        box.innerHTML += `<div class="log-item ${className}">${text}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function setControls(enabled) {
+        ["bid-input", "btn-bid", "q1", "q2", "q3", "btn-reset"].forEach(
+          (id) => {
+            document.getElementById(id).disabled = !enabled;
+          },
+        );
+      }
+
+      function formatRupiah(angka) {
+        return "Rp " + Number(angka).toLocaleString("id-ID");
+      }
+
+      function isLocalTarget(host) {
+        return (
+          host === "localhost" ||
+          host === "127.0.0.1" ||
+          /^\d+\.\d+\.\d+\.\d+$/.test(host)
+        );
+      }
+
+      function buildWsUrl(rawInput) {
+        let cleaned = rawInput.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+        if (/^wss?:\/\//i.test(cleaned)) return cleaned;
+        if (cleaned.includes(":")) return `wss://${cleaned}`;
+        return isLocalTarget(cleaned)
+          ? `wss://${cleaned}:8765`
+          : `wss://${cleaned}`;
+      }
+
+      function connectWSS() {
+        const rawHost =
+          document.getElementById("server-host").value.trim() || "localhost";
+        let username = document.getElementById("username").value.trim();
+        if (!username) {
+          username = "Peserta_" + Math.floor(Math.random() * 900 + 100);
+          document.getElementById("username").value = username;
+        }
+
+        if (socket) socket.close();
+
+        const wsUrl = buildWsUrl(rawHost);
+        const cleanHost = rawHost
+          .replace(/^(wss?|https?):\/\//i, "")
+          .split(":")[0]
+          .split("/")[0];
+        const localMode = isLocalTarget(cleanHost);
+
+        document.getElementById("trust-link").href =
+          `https://${cleanHost}:8765`;
+        addLog(`Mencoba koneksi terenkripsi ke ${wsUrl}...`, "log-sys");
+
+        socket = new WebSocket(wsUrl);
+
+        socket.onopen = () => {
+          const badge = document.getElementById("conn-badge");
+          badge.textContent = "🔒 WSS TERENKRIPSI";
+          badge.className = "badge badge-secure";
+          document.getElementById("ssl-warning").style.display = "none";
+          setControls(true);
+
+          socket.send(JSON.stringify({ type: "join", username: username }));
+        };
+
+        socket.onmessage = (event) => {
+          const msg = JSON.parse(event.data);
+
+          if (msg.type === "state_update") {
+            currentHighest = msg.data.highest_bid;
+            document.getElementById("item-name").textContent = msg.data.item;
+            document.getElementById("highest-bid").textContent =
+              formatRupiah(currentHighest);
+            document.getElementById("highest-bidder").textContent =
+              msg.data.highest_bidder;
+            document.getElementById("total-bids").textContent =
+              msg.data.total_bids;
+            document.getElementById("online-count").textContent =
+              msg.online_users;
+
+            if (msg.log) addLog(msg.log, "log-bid");
+          } else if (msg.type === "system") {
+            document.getElementById("online-count").textContent =
+              msg.online_users;
+            addLog(msg.message, "log-sys");
+          } else if (msg.type === "error") {
+            addLog(msg.message, "log-err");
+          }
+        };
+
+        socket.onclose = () => {
+          const badge = document.getElementById("conn-badge");
+          badge.textContent = "TERPUTUS";
+          badge.className = "badge badge-offline";
+          if (localMode) {
+            document.getElementById("ssl-warning").style.display = "block";
+          }
+          setControls(false);
+          addLog("Koneksi WebSocket terputus.", "log-err");
+        };
+      }
+
+      function placeBid() {
+        const input = document.getElementById("bid-input");
+        const amount = parseInt(input.value);
+        if (!amount || amount <= currentHighest) {
+          addLog(
+            `Masukkan nominal lebih besar dari ${formatRupiah(currentHighest)}`,
+            "log-err",
+          );
+          return;
+        }
+        socket.send(JSON.stringify({ type: "bid", amount: amount }));
+        input.value = "";
+      }
+
+      function quickBid(increment) {
+        const amount = currentHighest + increment;
+        socket.send(JSON.stringify({ type: "bid", amount: amount }));
+      }
+
+      function resetAuction() {
+        socket.send(JSON.stringify({ type: "reset" }));
+      }
+    </script>
+  </body>
+</html>
